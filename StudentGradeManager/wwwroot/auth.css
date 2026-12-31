@@ -285,6 +285,39 @@
     accent-color: #303d80;
 }
 
+.lock-mark {
+    width: 3.5rem;
+    height: 3.5rem;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 0.8rem;
+    border-radius: 50%;
+    background: #dce7ef;
+    color: #303d80;
+}
+
+.lock-mark svg {
+    width: 1.6rem;
+    height: 1.6rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.lock-username {
+    margin: -0.7rem 0 1.25rem;
+    color: #52627a;
+    font-size: 0.82rem;
+    font-weight: 650;
+    text-align: center;
+}
+
+.lock-card .login-legal {
+    margin-top: 0.9rem;
+}
+
 @keyframes login-spin {
     to {
         transform: rotate(360deg);

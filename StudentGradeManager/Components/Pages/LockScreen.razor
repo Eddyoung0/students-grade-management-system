@@ -1,0 +1,130 @@
+@page "/lock"
+@layout Layout.LoginLayout
+@using System.ComponentModel.DataAnnotations
+@inject IApplicationUnlockService UnlockService
+@inject IUserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Application Locked | Student Grade Management System</PageTitle>
+
+<section class="login-card lock-card" aria-labelledby="lock-title">
+    <div class="lock-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+            <rect x="4" y="10" width="16" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" />
+        </svg>
+    </div>
+    <p class="login-eyebrow">SESSION LOCKED</p>
+    <h1 id="lock-title">Welcome back</h1>
+    <p class="login-subtitle">Enter your password to unlock the application.</p>
+    <p class="lock-username">@UserSession.Username</p>
+
+    <EditForm Model="_form" OnValidSubmit="UnlockAsync">
+        <DataAnnotationsValidator />
+        <div class="login-field">
+            <label class="visually-hidden" for="unlock-password">Password</label>
+            <div class="password-input">
+                <InputText id="unlock-password"
+                           @bind-Value="_form.Password"
+                           type="@(_showPassword ? "text" : "password")"
+                           autocomplete="current-password"
+                           placeholder="Password"
+                           disabled="@_isLoading" />
+                <button type="button"
+                        class="visibility-toggle"
+                        @onclick="TogglePasswordVisibility"
+                        disabled="@_isLoading"
+                        aria-label="@(_showPassword ? "Hide password" : "Show password")">
+                    @if (_showPassword)
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.1 9.5 7-.4 1.2-1.2 2.4-2.3 3.5M6.2 6.2C4.3 7.4 3 9.3 2.5 12c.7 2.2 2.7 4.4 5.4 5.5A10.7 10.7 0 0 0 12 18" />
+                        </svg>
+                    }
+                    else
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
+                            <circle cx="12" cy="12" r="2.5" />
+                        </svg>
+                    }
+                </button>
+            </div>
+            <ValidationMessage For="@(() => _form.Password)" />
+        </div>
+
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <div class="login-alert" role="alert">@_message</div>
+        }
+
+        <button class="login-submit" type="submit" disabled="@_isLoading">
+            @if (_isLoading)
+            {
+                <span class="login-spinner" aria-hidden="true"></span>
+                <span>Unlocking...</span>
+            }
+            else
+            {
+                <span>Unlock application</span>
+            }
+        </button>
+    </EditForm>
+</section>
+
+@code {
+    private readonly UnlockForm _form = new();
+    private bool _isLoading;
+    private bool _showPassword;
+    private string? _message;
+
+    private async Task UnlockAsync()
+    {
+        if (!UserSession.IsAuthenticated || !UserSession.IsLocked
+            || string.IsNullOrWhiteSpace(UserSession.Username))
+        {
+            UserSession.SignOut();
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var result = await UnlockService.UnlockAsync(_form.Password);
+            if (result.Status == UnlockStatus.Success)
+            {
+                Navigation.NavigateTo("/dashboard", replace: true);
+                return;
+            }
+
+            if (result.Status == UnlockStatus.SessionUnavailable)
+            {
+                UserSession.SignOut();
+                Navigation.NavigateTo("/login", replace: true);
+                return;
+            }
+
+            _message = result.Status switch
+            {
+                UnlockStatus.InvalidInput => "Enter your password to unlock.",
+                UnlockStatus.DatabaseUnavailable => "Unlocking is temporarily unavailable. Please try again.",
+                _ => "The password is incorrect."
+            };
+        }
+        finally
+        {
+            _form.Password = string.Empty;
+            _isLoading = false;
+        }
+    }
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+
+    private sealed class UnlockForm
+    {
+        [Required(ErrorMessage = "Enter your password.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

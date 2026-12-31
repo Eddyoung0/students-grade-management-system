@@ -1,0 +1,48 @@
+@using Microsoft.AspNetCore.Components.Routing
+@inject IUserSession UserSession
+@inject NavigationManager Navigation
+
+@if (_renderRoute)
+{
+    <RouteView RouteData="RouteData" DefaultLayout="DefaultLayout" />
+}
+else
+{
+    <main class="route-guard-status" aria-live="polite">Securing your session...</main>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public RouteData RouteData { get; set; } = default!;
+
+    [Parameter]
+    public Type? DefaultLayout { get; set; }
+
+    private bool _renderRoute;
+
+    protected override void OnParametersSet()
+    {
+        _renderRoute = false;
+
+        var pageType = RouteData.PageType;
+        var isAnonymousPage = pageType == typeof(Pages.Login)
+            || pageType == typeof(Pages.AccountSetup);
+        var isLockScreen = pageType == typeof(Pages.LockScreen);
+
+        switch (SessionRoutePolicy.Evaluate(UserSession, isAnonymousPage, isLockScreen))
+        {
+            case SessionRouteAccess.Allow:
+                _renderRoute = true;
+                break;
+            case SessionRouteAccess.RedirectToLogin:
+                Navigation.NavigateTo("/login", replace: true);
+                break;
+            case SessionRouteAccess.RedirectToLockScreen:
+                Navigation.NavigateTo("/lock", replace: true);
+                break;
+            case SessionRouteAccess.RedirectToDashboard:
+                Navigation.NavigateTo("/dashboard", replace: true);
+                break;
+        }
+    }
+}

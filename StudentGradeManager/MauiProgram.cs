@@ -25,6 +25,8 @@ namespace StudentGradeManager
             builder.Services.AddSingleton<IAuthenticationService, AuthenticationService>();
             builder.Services.AddSingleton<IAccountSetupService, AccountSetupService>();
             builder.Services.AddSingleton<IUserSession, UserSession>();
+            builder.Services.AddSingleton<ILogoutService, LogoutService>();
+            builder.Services.AddSingleton<IApplicationUnlockService, ApplicationUnlockService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();
