@@ -22,10 +22,14 @@ namespace StudentGradeManager
                 options.UseSqlite($"Data Source={Path.Combine(FileSystem.AppDataDirectory, "student-grade-manager.db3")}"));
             builder.Services.AddSingleton<IDatabaseInitializer, AppDatabaseInitializer>();
             builder.Services.AddSingleton<IPasswordHashingService, Pbkdf2PasswordHashingService>();
+            builder.Services.AddSingleton<IRecoveryCodeGenerator, RecoveryCodeGenerator>();
             builder.Services.AddSingleton<IAuthenticationService, AuthenticationService>();
             builder.Services.AddSingleton<IAccountSetupService, AccountSetupService>();
+            builder.Services.AddSingleton<IPasswordManagementService, PasswordManagementService>();
             builder.Services.AddSingleton<IUserSession, UserSession>();
             builder.Services.AddSingleton<ILogoutService, LogoutService>();
+            builder.Services.AddSingleton<IPinPepperStore, SecureStoragePinPepperStore>();
+            builder.Services.AddSingleton<IPinService, PinService>();
             builder.Services.AddSingleton<IApplicationUnlockService, ApplicationUnlockService>();
 
 #if DEBUG

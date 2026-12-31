@@ -15,7 +15,12 @@ public enum LoginStatus
     DatabaseUnavailable
 }
 
-public sealed record LoginResult(LoginStatus Status, int? UserId = null, string? Username = null);
+public sealed record LoginResult(
+    LoginStatus Status,
+    int? UserId = null,
+    string? Username = null,
+    bool HasRecoveryCode = false,
+    bool HasPinConfigured = false);
 
 public interface IAuthenticationService
 {
@@ -59,7 +64,12 @@ public sealed class AuthenticationService(
                 return new LoginResult(LoginStatus.InactiveAccount);
             }
 
-            return new LoginResult(LoginStatus.Success, user.Id, user.Username);
+            return new LoginResult(
+                LoginStatus.Success,
+                user.Id,
+                user.Username,
+                user.HasRecoveryCode,
+                user.IsPinConfigured);
         }
         catch (DbUpdateException exception)
         {

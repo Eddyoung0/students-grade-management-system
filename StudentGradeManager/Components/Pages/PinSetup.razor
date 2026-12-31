@@ -1,0 +1,153 @@
+@page "/pin-setup"
+@layout Layout.LoginLayout
+@using System.ComponentModel.DataAnnotations
+@inject IPinService PinService
+@inject IUserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Application PIN | Student Grade Management System</PageTitle>
+
+<section class="login-card" aria-labelledby="pin-setup-title">
+    <p class="login-eyebrow">APPLICATION SECURITY</p>
+    <h1 id="pin-setup-title">@(_isConfigured ? "Change application PIN" : "Set up application PIN")</h1>
+    <p class="login-subtitle">
+        Choose a numeric PIN with 4 to 6 digits. You will use it to unlock the application.
+    </p>
+
+    <EditForm Model="_form" OnValidSubmit="ConfigurePinAsync">
+        <DataAnnotationsValidator />
+        <div class="login-field">
+            <label for="application-pin">New PIN</label>
+            <InputText id="application-pin"
+                       @bind-Value="_form.Pin"
+                       type="password"
+                       inputmode="numeric"
+                       pattern="[0-9]*"
+                       maxlength="6"
+                       autocomplete="off"
+                       placeholder="Enter a 4-6 digit PIN"
+                       disabled="@_isLoading" />
+            <ValidationMessage For="@(() => _form.Pin)" />
+        </div>
+
+        <div class="login-field">
+            <label for="confirm-application-pin">Confirm PIN</label>
+            <InputText id="confirm-application-pin"
+                       @bind-Value="_form.ConfirmPin"
+                       type="password"
+                       inputmode="numeric"
+                       pattern="[0-9]*"
+                       maxlength="6"
+                       autocomplete="off"
+                       placeholder="Re-enter your PIN"
+                       disabled="@_isLoading" />
+            <ValidationMessage For="@(() => _form.ConfirmPin)" />
+        </div>
+
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <div class="@(_isSuccess ? "success-alert" : "login-alert")" role="status">@_message</div>
+        }
+
+        <button class="login-submit" type="submit" disabled="@_isLoading">
+            @if (_isLoading)
+            {
+                <span class="login-spinner" aria-hidden="true"></span>
+                <span>Saving PIN...</span>
+            }
+            else
+            {
+                <span>@(_isConfigured ? "Change PIN" : "Set up PIN")</span>
+            }
+        </button>
+        <button class="secondary-action" type="button" @onclick="ReturnToDashboard" disabled="@_isLoading">
+            Return to dashboard
+        </button>
+    </EditForm>
+</section>
+
+@code {
+    private readonly PinSetupForm _form = new();
+    private bool _isConfigured;
+    private bool _isLoading;
+    private bool _isSuccess;
+    private string? _message;
+
+    protected override void OnInitialized()
+    {
+        if (!UserSession.IsAuthenticated || UserSession.IsLocked || UserSession.UserId is null)
+        {
+            UserSession.SignOut();
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        if (UserSession.RequiresRecoverySetup)
+        {
+            Navigation.NavigateTo("/recovery-setup", replace: true);
+            return;
+        }
+
+        _isConfigured = UserSession.HasPinConfigured;
+    }
+
+    private async Task ConfigurePinAsync()
+    {
+        if (!UserSession.IsAuthenticated || UserSession.IsLocked || UserSession.UserId is not int userId)
+        {
+            UserSession.SignOut();
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _isLoading = true;
+        _message = null;
+        _isSuccess = false;
+
+        try
+        {
+            var result = await PinService.ConfigurePinAsync(userId, _form.Pin, _form.ConfirmPin);
+            switch (result.Status)
+            {
+                case PinStatus.Success:
+                    _isConfigured = true;
+                    _isSuccess = true;
+                    _message = "Your application PIN has been saved.";
+                    break;
+                case PinStatus.InvalidPin:
+                    _message = string.Join(" ", PinValidator.Validate(_form.Pin));
+                    break;
+                case PinStatus.PinMismatch:
+                    _message = "The PIN entries do not match.";
+                    break;
+                case PinStatus.SecureStorageUnavailable:
+                    _message = "Secure storage is unavailable. The PIN was not changed.";
+                    break;
+                case PinStatus.DatabaseUnavailable:
+                    _message = "PIN setup is temporarily unavailable. Please try again.";
+                    break;
+                default:
+                    _message = "Your session is no longer available. Sign in again and retry.";
+                    break;
+            }
+        }
+        finally
+        {
+            _form.Pin = string.Empty;
+            _form.ConfirmPin = string.Empty;
+            _isLoading = false;
+        }
+    }
+
+    private void ReturnToDashboard() => Navigation.NavigateTo("/dashboard");
+
+    private sealed class PinSetupForm
+    {
+        [Required(ErrorMessage = "Enter a PIN.")]
+        public string Pin { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Confirm your PIN.")]
+        [Compare(nameof(Pin), ErrorMessage = "The PIN entries do not match.")]
+        public string ConfirmPin { get; set; } = string.Empty;
+    }
+}

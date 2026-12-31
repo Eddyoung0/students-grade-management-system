@@ -98,6 +98,7 @@
                 }
             </button>
 
+            <p class="auth-navigation-link"><a href="/forgot-password">Forgot password?</a></p>
             <p class="login-legal">By logging in, you agree to use this system responsibly.</p>
         </EditForm>
     }
@@ -149,7 +150,11 @@
             switch (result.Status)
             {
                 case LoginStatus.Success:
-                    UserSession.SignIn(result.UserId!.Value, result.Username!);
+                    UserSession.SignIn(
+                        result.UserId!.Value,
+                        result.Username!,
+                        result.HasRecoveryCode,
+                        result.HasPinConfigured);
                     Navigation.NavigateTo("/dashboard", replace: true);
                     break;
                 case LoginStatus.InvalidInput:

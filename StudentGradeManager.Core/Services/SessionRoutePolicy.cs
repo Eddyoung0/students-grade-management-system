@@ -5,6 +5,7 @@ public enum SessionRouteAccess
     Allow,
     RedirectToLogin,
     RedirectToLockScreen,
+    RedirectToRecoverySetup,
     RedirectToDashboard
 }
 
@@ -13,7 +14,8 @@ public static class SessionRoutePolicy
     public static SessionRouteAccess Evaluate(
         IUserSession session,
         bool isAnonymousPage,
-        bool isLockScreen)
+        bool isLockScreen,
+        bool isRecoverySetupPage)
     {
         if (!session.IsAuthenticated)
         {
@@ -27,6 +29,13 @@ public static class SessionRoutePolicy
             return isLockScreen
                 ? SessionRouteAccess.Allow
                 : SessionRouteAccess.RedirectToLockScreen;
+        }
+
+        if (session.RequiresRecoverySetup)
+        {
+            return isRecoverySetupPage
+                ? SessionRouteAccess.Allow
+                : SessionRouteAccess.RedirectToRecoverySetup;
         }
 
         return isAnonymousPage || isLockScreen

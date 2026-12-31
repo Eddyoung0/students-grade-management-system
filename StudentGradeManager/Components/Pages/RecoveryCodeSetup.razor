@@ -1,0 +1,131 @@
+@page "/recovery-setup"
+@layout Layout.LoginLayout
+@using System.ComponentModel.DataAnnotations
+@inject IPasswordManagementService PasswordManagementService
+@inject IUserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Recovery Code Setup | Student Grade Management System</PageTitle>
+
+<section class="login-card" aria-labelledby="recovery-setup-title">
+    <p class="login-eyebrow">ACCOUNT RECOVERY</p>
+    <h1 id="recovery-setup-title">Set up a recovery code</h1>
+
+    @if (!string.IsNullOrEmpty(_recoveryCode))
+    {
+        <div class="recovery-code-panel" role="status">
+            <p>Store this code somewhere safe. It will not be shown again.</p>
+            <code class="recovery-code-value">@RecoveryCodeGenerator.FormatForDisplay(_recoveryCode)</code>
+            <button class="login-submit" type="button" @onclick="CompleteSetup">
+                I have stored my recovery code
+            </button>
+        </div>
+    }
+    else
+    {
+        <p class="login-subtitle">
+            Verify your current password to create a new recovery code. This code can reset your password if you lose access.
+        </p>
+
+        <EditForm Model="_form" OnValidSubmit="GenerateRecoveryCodeAsync">
+            <DataAnnotationsValidator />
+            <div class="login-field">
+                <label for="recovery-current-password">Current password</label>
+                <div class="password-input">
+                    <InputText id="recovery-current-password"
+                               @bind-Value="_form.CurrentPassword"
+                               type="@(_showPassword ? "text" : "password")"
+                               autocomplete="current-password"
+                               placeholder="Enter your current password"
+                               disabled="@_isLoading" />
+                </div>
+                <ValidationMessage For="@(() => _form.CurrentPassword)" />
+            </div>
+            <label class="show-password">
+                <input type="checkbox" @bind="_showPassword" disabled="@_isLoading" />
+                <span>Show password</span>
+            </label>
+
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <div class="login-alert" role="alert">@_message</div>
+            }
+
+            <button class="login-submit" type="submit" disabled="@_isLoading">
+                @if (_isLoading)
+                {
+                    <span class="login-spinner" aria-hidden="true"></span>
+                    <span>Generating...</span>
+                }
+                else
+                {
+                    <span>Generate recovery code</span>
+                }
+            </button>
+            @if (!UserSession.RequiresRecoverySetup)
+            {
+                <button class="secondary-action" type="button" @onclick="ReturnToDashboard" disabled="@_isLoading">
+                    Cancel
+                </button>
+            }
+        </EditForm>
+    }
+</section>
+
+@code {
+    private readonly RecoverySetupForm _form = new();
+    private bool _isLoading;
+    private bool _showPassword;
+    private string? _message;
+    private string? _recoveryCode;
+
+    private async Task GenerateRecoveryCodeAsync()
+    {
+        if (!UserSession.IsAuthenticated || UserSession.IsLocked || UserSession.UserId is not int userId)
+        {
+            UserSession.SignOut();
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var result = await PasswordManagementService.SetupRecoveryCodeAsync(userId, _form.CurrentPassword);
+            if (result.Status == PasswordManagementStatus.Success)
+            {
+                _recoveryCode = result.RecoveryCode;
+                return;
+            }
+
+            _message = result.Status switch
+            {
+                PasswordManagementStatus.IncorrectCurrentPassword => "The current password is incorrect.",
+                PasswordManagementStatus.DatabaseUnavailable => "Recovery setup is unavailable right now. Please try again.",
+                PasswordManagementStatus.InvalidInput => "Enter your current password.",
+                _ => "Recovery setup could not be completed. Sign in again and retry."
+            };
+        }
+        finally
+        {
+            _form.CurrentPassword = string.Empty;
+            _isLoading = false;
+        }
+    }
+
+    private void CompleteSetup()
+    {
+        _recoveryCode = null;
+        UserSession.CompleteRecoverySetup();
+        Navigation.NavigateTo("/dashboard", replace: true);
+    }
+
+    private void ReturnToDashboard() => Navigation.NavigateTo("/dashboard");
+
+    private sealed class RecoverySetupForm
+    {
+        [Required(ErrorMessage = "Enter your current password.")]
+        public string CurrentPassword { get; set; } = string.Empty;
+    }
+}

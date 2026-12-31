@@ -64,6 +64,12 @@
 
     private void LockApplication()
     {
+        if (!UserSession.HasPinConfigured)
+        {
+            Navigation.NavigateTo("/pin-setup");
+            return;
+        }
+
         if (UserSession.Lock())
         {
             Navigation.NavigateTo("/lock", replace: true);

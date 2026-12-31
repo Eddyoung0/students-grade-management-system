@@ -318,6 +318,105 @@
     margin-top: 0.9rem;
 }
 
+.auth-navigation-link {
+    margin: 0.75rem 0 0;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.auth-navigation-link a {
+    color: #303d80;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.auth-navigation-link a:hover {
+    text-decoration: underline;
+}
+
+.password-requirements {
+    margin: 0.45rem 0 0;
+    padding-left: 1.2rem;
+    color: #7a4d24;
+    font-size: 0.73rem;
+    line-height: 1.55;
+}
+
+.recovery-code-panel {
+    margin-top: 1.1rem;
+    padding: 1rem;
+    border: 1px solid #b9d9c8;
+    border-radius: 0.7rem;
+    background: #f1faf5;
+    color: #234a36;
+    text-align: center;
+}
+
+.recovery-code-panel h2 {
+    margin: 0 0 0.45rem;
+    color: #234a36;
+    font-size: 1.05rem;
+}
+
+.recovery-code-panel p {
+    margin: 0 0 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.recovery-code-value {
+    display: block;
+    margin: 0.7rem 0 1rem;
+    padding: 0.8rem 0.5rem;
+    border: 1px dashed #79a98e;
+    border-radius: 0.45rem;
+    background: #fff;
+    color: #172e22;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: clamp(0.9rem, 3vw, 1.12rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.success-alert {
+    margin: 0.45rem 0 0.7rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #b9d9c8;
+    border-radius: 0.5rem;
+    background: #f1faf5;
+    color: #234a36;
+    font-size: 0.82rem;
+}
+
+.password-management-card {
+    width: min(100%, 34rem);
+    margin-top: 1.25rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid #e0e6eb;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 0.65rem 2.2rem rgba(24, 47, 63, 0.08);
+}
+
+.secondary-action {
+    width: 100%;
+    min-height: 2.6rem;
+    margin-top: 0.6rem;
+    border: 1px solid #d2dce2;
+    border-radius: 999px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.secondary-action:hover:not(:disabled) {
+    background: #f5f8fa;
+}
+
 @keyframes login-spin {
     to {
         transform: rotate(360deg);

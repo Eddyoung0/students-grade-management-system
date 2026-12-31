@@ -28,6 +28,17 @@
     {
         <div class="login-alert" role="alert">@_message</div>
     }
+    else if (!string.IsNullOrEmpty(_createdRecoveryCode))
+    {
+        <div class="recovery-code-panel" role="status">
+            <h2>Your recovery code</h2>
+            <p>Store this code somewhere safe. It is shown only once and is required if you forget your password.</p>
+            <code class="recovery-code-value">@RecoveryCodeGenerator.FormatForDisplay(_createdRecoveryCode)</code>
+            <button class="login-submit" type="button" @onclick="FinishSetup">
+                I have stored my recovery code
+            </button>
+        </div>
+    }
     else
     {
         <EditForm Model="_form" OnValidSubmit="CreateAccountAsync">
@@ -51,6 +62,12 @@
                            placeholder="Use at least 12 characters"
                            disabled="@_isLoading" />
                 <ValidationMessage For="@(() => _form.Password)" />
+                <ul class="password-requirements" aria-live="polite">
+                    @foreach (var requirement in PasswordValidator.Validate(_form.Password))
+                    {
+                        <li>@requirement</li>
+                    }
+                </ul>
             </div>
 
             <div class="login-field">
@@ -90,6 +107,7 @@
     private bool _isLoading;
     private bool _showPassword;
     private string? _message;
+    private string? _createdRecoveryCode;
 
     protected override async Task OnInitializedAsync()
     {
@@ -124,10 +142,13 @@
         try
         {
             var result = await AccountSetupService.CreateInitialAccountAsync(_form.Username, _form.Password);
-            switch (result)
+            switch (result.Status)
             {
                 case AccountSetupStatus.Created:
-                    Navigation.NavigateTo("/login", replace: true);
+                    _createdRecoveryCode = result.RecoveryCode;
+                    _form.Password = string.Empty;
+                    _form.ConfirmPassword = string.Empty;
+                    _showPassword = false;
                     break;
                 case AccountSetupStatus.AlreadyConfigured:
                     Navigation.NavigateTo("/login", replace: true);
@@ -138,12 +159,21 @@
                 case AccountSetupStatus.DatabaseUnavailable:
                     _message = "The initial account could not be created. Please try again later.";
                     break;
+                case AccountSetupStatus.WeakPassword:
+                    _message = string.Join(" ", result.PasswordValidationErrors ?? []);
+                    break;
             }
         }
         finally
         {
             _isLoading = false;
         }
+    }
+
+    private void FinishSetup()
+    {
+        _createdRecoveryCode = null;
+        Navigation.NavigateTo("/login", replace: true);
     }
 
     private sealed class SetupForm

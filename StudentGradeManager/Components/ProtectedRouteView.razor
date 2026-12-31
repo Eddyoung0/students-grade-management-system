@@ -26,10 +26,16 @@ else
 
         var pageType = RouteData.PageType;
         var isAnonymousPage = pageType == typeof(Pages.Login)
-            || pageType == typeof(Pages.AccountSetup);
+            || pageType == typeof(Pages.AccountSetup)
+            || pageType == typeof(Pages.ForgotPassword);
         var isLockScreen = pageType == typeof(Pages.LockScreen);
+        var isRecoverySetupPage = pageType == typeof(Pages.RecoveryCodeSetup);
 
-        switch (SessionRoutePolicy.Evaluate(UserSession, isAnonymousPage, isLockScreen))
+        switch (SessionRoutePolicy.Evaluate(
+            UserSession,
+            isAnonymousPage,
+            isLockScreen,
+            isRecoverySetupPage))
         {
             case SessionRouteAccess.Allow:
                 _renderRoute = true;
@@ -39,6 +45,9 @@ else
                 break;
             case SessionRouteAccess.RedirectToLockScreen:
                 Navigation.NavigateTo("/lock", replace: true);
+                break;
+            case SessionRouteAccess.RedirectToRecoverySetup:
+                Navigation.NavigateTo("/recovery-setup", replace: true);
                 break;
             case SessionRouteAccess.RedirectToDashboard:
                 Navigation.NavigateTo("/dashboard", replace: true);
