@@ -31,6 +31,8 @@ namespace StudentGradeManager
             builder.Services.AddSingleton<IPinPepperStore, SecureStoragePinPepperStore>();
             builder.Services.AddSingleton<IPinService, PinService>();
             builder.Services.AddSingleton<IApplicationUnlockService, ApplicationUnlockService>();
+            builder.Services.AddSingleton<IThemePreferenceStore, MauiThemePreferenceStore>();
+            builder.Services.AddSingleton<IThemeService, ThemeService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();
