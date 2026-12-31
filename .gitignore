@@ -1,0 +1,14 @@
+# .NET build outputs and IDE files
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Test output
+**/TestResults/
+StudentGradeManager.Tests/
+
+# OS-generated files
+.DS_Store
+Thumbs.db

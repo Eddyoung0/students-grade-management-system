@@ -1,0 +1,18 @@
+﻿@page "/dashboard"
+@inject IUserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard | Student Grade Management System</PageTitle>
+
+<h1>Dashboard</h1>
+<p>Welcome, @UserSession.Username.</p>
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!UserSession.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+        }
+    }
+}

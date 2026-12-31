@@ -1,0 +1,183 @@
+@page "/"
+@page "/login"
+@layout Layout.LoginLayout
+@using System.Data.Common
+@using System.ComponentModel.DataAnnotations
+@inject IAuthenticationService AuthenticationService
+@inject IAccountSetupService AccountSetupService
+@inject IUserSession UserSession
+@inject NavigationManager Navigation
+
+<PageTitle>Login | Student Grade Management System</PageTitle>
+
+<section class="login-card" aria-labelledby="login-title">
+    <div class="school-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" focusable="false">
+            <path d="M8 23 32 11l24 12-24 12L8 23Z" fill="currentColor" />
+            <path d="M18 29v13c8 7 20 7 28 0V29l-14 7-14-7Z" fill="#d2a66b" />
+            <path d="M56 24v16" fill="none" stroke="#d2a66b" stroke-width="3" stroke-linecap="round" />
+            <circle cx="56" cy="43" r="3" fill="#d2a66b" />
+        </svg>
+    </div>
+    <h1 id="login-title">Welcome Back</h1>
+    <p class="login-subtitle">Login to continue</p>
+
+    @if (_checkingAccount)
+    {
+        <p class="login-status" aria-live="polite">Checking account setup...</p>
+    }
+    else if (_databaseUnavailable)
+    {
+        <div class="login-alert" role="alert">@_message</div>
+    }
+    else
+    {
+        <EditForm Model="_form" OnValidSubmit="HandleLoginAsync">
+            <DataAnnotationsValidator />
+            <div class="login-field">
+                <label class="visually-hidden" for="username">Username</label>
+                <InputText id="username"
+                           @bind-Value="_form.Username"
+                           autocomplete="username"
+                           placeholder="Username"
+                           disabled="@_isLoading" />
+                <ValidationMessage For="@(() => _form.Username)" />
+            </div>
+
+            <div class="login-field">
+                <label class="visually-hidden" for="password">Password</label>
+                <div class="password-input">
+                    <InputText id="password"
+                               @bind-Value="_form.Password"
+                               type="@(_showPassword ? "text" : "password")"
+                               autocomplete="current-password"
+                               placeholder="Password"
+                               disabled="@_isLoading" />
+                    <button type="button"
+                            class="visibility-toggle"
+                            @onclick="TogglePasswordVisibility"
+                            disabled="@_isLoading"
+                            aria-label="@(_showPassword ? "Hide password" : "Show password")">
+                        @if (_showPassword)
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.1 9.5 7-.4 1.2-1.2 2.4-2.3 3.5M6.2 6.2C4.3 7.4 3 9.3 2.5 12c.7 2.2 2.7 4.4 5.4 5.5A10.7 10.7 0 0 0 12 18" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
+                                <circle cx="12" cy="12" r="2.5" />
+                            </svg>
+                        }
+                    </button>
+                </div>
+                <ValidationMessage For="@(() => _form.Password)" />
+            </div>
+
+            <label class="show-password">
+                <input type="checkbox" @bind="_showPassword" disabled="@_isLoading" />
+                <span>Show password</span>
+            </label>
+
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <div class="login-alert" role="alert">@_message</div>
+            }
+
+            <button class="login-submit" type="submit" disabled="@_isLoading">
+                @if (_isLoading)
+                {
+                    <span class="login-spinner" aria-hidden="true"></span>
+                    <span>Signing in...</span>
+                }
+                else
+                {
+                    <span>Sign in</span>
+                }
+            </button>
+
+            <p class="login-legal">By logging in, you agree to use this system responsibly.</p>
+        </EditForm>
+    }
+</section>
+
+@code {
+    private readonly LoginForm _form = new();
+    private bool _checkingAccount = true;
+    private bool _databaseUnavailable;
+    private bool _isLoading;
+    private bool _showPassword;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (UserSession.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/dashboard", replace: true);
+            return;
+        }
+
+        try
+        {
+            if (!await AccountSetupService.HasUsersAsync())
+            {
+                Navigation.NavigateTo("/setup", replace: true);
+                return;
+            }
+        }
+        catch (DbException)
+        {
+            _databaseUnavailable = true;
+            _message = "The local database is unavailable. Restart the application or contact your system administrator.";
+        }
+        finally
+        {
+            _checkingAccount = false;
+        }
+    }
+
+    private async Task HandleLoginAsync()
+    {
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var result = await AuthenticationService.LoginAsync(_form.Username, _form.Password);
+            switch (result.Status)
+            {
+                case LoginStatus.Success:
+                    UserSession.SignIn(result.UserId!.Value, result.Username!);
+                    Navigation.NavigateTo("/dashboard", replace: true);
+                    break;
+                case LoginStatus.InvalidInput:
+                case LoginStatus.InvalidCredentials:
+                    _message = "The username or password is incorrect.";
+                    break;
+                case LoginStatus.InactiveAccount:
+                    _message = "This account is inactive. Contact your system administrator.";
+                    break;
+                case LoginStatus.DatabaseUnavailable:
+                    _message = "Login is temporarily unavailable. Please try again later.";
+                    break;
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+
+    private sealed class LoginForm
+    {
+        [Required(ErrorMessage = "Enter your username.")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter your password.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

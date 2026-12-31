@@ -1,0 +1,9 @@
+.auth-shell {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 2rem 1.25rem;
+    background:
+        radial-gradient(circle at 15% 15%, rgba(69, 130, 190, 0.15), transparent 33rem),
+        linear-gradient(135deg, #f3f7fb 0%, #e9f0f7 100%);
+}

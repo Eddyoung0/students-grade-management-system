@@ -1,0 +1,41 @@
+﻿@using System.Data.Common
+@inject IDatabaseInitializer DatabaseInitializer
+
+@if (_databaseInitialized)
+{
+    <Router AppAssembly="typeof(MauiProgram).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+    </Router>
+}
+else if (_databaseUnavailable)
+{
+    <main class="startup-error" role="alert">
+        <h1>Unable to open the local database</h1>
+        <p>Restart the application. If the problem continues, contact your system administrator.</p>
+    </main>
+}
+else
+{
+    <main class="startup-loading" aria-live="polite">Preparing Student Grade Management System...</main>
+}
+
+@code {
+    private bool _databaseInitialized;
+    private bool _databaseUnavailable;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await DatabaseInitializer.InitializeAsync();
+            _databaseInitialized = true;
+        }
+        catch (DbException)
+        {
+            _databaseUnavailable = true;
+        }
+    }
+}

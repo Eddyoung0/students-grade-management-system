@@ -1,0 +1,162 @@
+@page "/setup"
+@layout Layout.LoginLayout
+@using System.Data.Common
+@using System.ComponentModel.DataAnnotations
+@inject IAccountSetupService AccountSetupService
+@inject NavigationManager Navigation
+
+<PageTitle>Initial Account Setup | Student Grade Management System</PageTitle>
+
+<section class="login-card" aria-labelledby="setup-title">
+    <div class="school-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" focusable="false">
+            <path d="M8 23 32 11l24 12-24 12L8 23Z" fill="currentColor" />
+            <path d="M18 29v13c8 7 20 7 28 0V29l-14 7-14-7Z" fill="#d2a66b" />
+            <path d="M56 24v16" fill="none" stroke="#d2a66b" stroke-width="3" stroke-linecap="round" />
+            <circle cx="56" cy="43" r="3" fill="#d2a66b" />
+        </svg>
+    </div>
+    <p class="login-eyebrow">FIRST-TIME SETUP</p>
+    <h1 id="setup-title">Create your account</h1>
+    <p class="login-subtitle">Set up the initial user for Student Grade Management System.</p>
+
+    @if (_checkingSetup)
+    {
+        <p class="login-status" aria-live="polite">Checking account setup...</p>
+    }
+    else if (_databaseUnavailable)
+    {
+        <div class="login-alert" role="alert">@_message</div>
+    }
+    else
+    {
+        <EditForm Model="_form" OnValidSubmit="CreateAccountAsync">
+            <DataAnnotationsValidator />
+            <div class="login-field">
+                <label for="username">Username</label>
+                <InputText id="username"
+                           @bind-Value="_form.Username"
+                           autocomplete="username"
+                           placeholder="Choose a username"
+                           disabled="@_isLoading" />
+                <ValidationMessage For="@(() => _form.Username)" />
+            </div>
+
+            <div class="login-field">
+                <label for="password">Password</label>
+                <InputText id="password"
+                           @bind-Value="_form.Password"
+                           type="@(_showPassword ? "text" : "password")"
+                           autocomplete="new-password"
+                           placeholder="Use at least 12 characters"
+                           disabled="@_isLoading" />
+                <ValidationMessage For="@(() => _form.Password)" />
+            </div>
+
+            <div class="login-field">
+                <label for="confirm-password">Confirm password</label>
+                <InputText id="confirm-password"
+                           @bind-Value="_form.ConfirmPassword"
+                           type="@(_showPassword ? "text" : "password")"
+                           autocomplete="new-password"
+                           placeholder="Enter the password again"
+                           disabled="@_isLoading" />
+                <ValidationMessage For="@(() => _form.ConfirmPassword)" />
+            </div>
+
+            <div class="setup-options">
+                <label>
+                    <InputCheckbox @bind-Value="_showPassword" disabled="@_isLoading" />
+                    Show passwords
+                </label>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <div class="login-alert" role="alert">@_message</div>
+            }
+
+            <button class="login-submit" type="submit" disabled="@_isLoading">
+                @(_isLoading ? "Creating account..." : "Create account")
+            </button>
+        </EditForm>
+    }
+</section>
+
+@code {
+    private readonly SetupForm _form = new();
+    private bool _checkingSetup = true;
+    private bool _databaseUnavailable;
+    private bool _isLoading;
+    private bool _showPassword;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (await AccountSetupService.HasUsersAsync())
+            {
+                Navigation.NavigateTo("/login", replace: true);
+            }
+        }
+        catch (DbException)
+        {
+            _databaseUnavailable = true;
+            _message = "The local database is unavailable. Restart the application or contact your system administrator.";
+        }
+        finally
+        {
+            _checkingSetup = false;
+        }
+    }
+
+    private async Task CreateAccountAsync()
+    {
+        if (!string.Equals(_form.Password, _form.ConfirmPassword, StringComparison.Ordinal))
+        {
+            _message = "The passwords do not match.";
+            return;
+        }
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var result = await AccountSetupService.CreateInitialAccountAsync(_form.Username, _form.Password);
+            switch (result)
+            {
+                case AccountSetupStatus.Created:
+                    Navigation.NavigateTo("/login", replace: true);
+                    break;
+                case AccountSetupStatus.AlreadyConfigured:
+                    Navigation.NavigateTo("/login", replace: true);
+                    break;
+                case AccountSetupStatus.InvalidInput:
+                    _message = "Enter a username and password to continue.";
+                    break;
+                case AccountSetupStatus.DatabaseUnavailable:
+                    _message = "The initial account could not be created. Please try again later.";
+                    break;
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private sealed class SetupForm
+    {
+        [Required(ErrorMessage = "Enter a username.")]
+        [MaxLength(100, ErrorMessage = "Username must be 100 characters or fewer.")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter a password.")]
+        [MinLength(12, ErrorMessage = "Use at least 12 characters.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Confirm your password.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}
