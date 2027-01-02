@@ -1,4 +1,3 @@
 <Solution>
   <Project Path="StudentGradeManager.csproj" />
-  <Project Path="..\StudentGradeManager.Core\StudentGradeManager.Core.csproj" />
 </Solution>

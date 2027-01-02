@@ -6,7 +6,7 @@ public static class PinValidator
     {
         if (string.IsNullOrEmpty(pin))
         {
-            return ["Enter a PIN."];
+            return new[] { "Enter a PIN." };
         }
 
         var errors = new List<string>();
